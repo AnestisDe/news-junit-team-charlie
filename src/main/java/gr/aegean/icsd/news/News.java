@@ -60,11 +60,14 @@ public class News {
     }
 
     public void changeTitle(String title) {
-        if (status == NewsStatus.PUBLISHED) {
-            throw new NewsConflictException("Only DRAFT news can be renamed in this workshop.");
-        }
-        this.title = checkTitle(title);
+    if (status != NewsStatus.DRAFT) {
+        throw new NewsConflictException(
+            "Only DRAFT news can be renamed in this workshop."
+        );
     }
+
+    this.title = checkTitle(title);
+}
 
     public Long getId() { return id; }
     public String getTitle() { return title; }
