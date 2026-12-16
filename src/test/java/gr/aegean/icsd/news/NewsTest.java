@@ -21,7 +21,7 @@ class NewsTest {
     @BeforeEach
     void setUp() {
         categories = List.of(Category.TECHNOLOGY, Category.SCIENCE);
-        draft = News.createDraft("Αρχικός τίτλος", "Κείμενο είδησης", categories);
+        draft = News.createDraft("  Νέα από τη Σάμο  ", "Κείμενο", categories);
     }
 
     @Test
@@ -39,55 +39,70 @@ class NewsTest {
                 () -> News.createDraft(title, "Κείμενο", categories));
     }
 
-    @Disabled("TODO 1")
     @Test
-    @DisplayName("Αφαιρούνται τα κενά στα άκρα και διατηρείται η σειρά των κατηγοριών")
-    void shouldTrimTextAndKeepCategories() {
-        // Δημιουργήστε την είδηση και ελέγξτε τίτλο, περιεχόμενο και σειρά κατηγοριών.
-        fail("Συμπληρώστε τη δοκιμή 1");
-    }
+@DisplayName("Αφαιρούνται τα κενά στα άκρα και διατηρείται η σειρά των κατηγοριών")
+void shouldTrimTextAndKeepCategories() {
+    News news = News.createDraft("  Τίτλος  ", "  Περιεχόμενο  ", categories);
 
-    @Disabled("TODO 2α")
-    @ParameterizedTest(name = "Αποδεκτό μήκος τίτλου {0}")
-    @ValueSource(ints = {1, 199, 200})
-    void shouldAcceptValidTitleLengths(int length) {
-        // Με "α".repeat(length) δημιουργήστε τίτλο και ελέγξτε ότι αποθηκεύεται ολόκληρος στο αντικείμενο.
-        fail("Συμπληρώστε τη δοκιμή 2α");
-    }
+    assertEquals("Τίτλος", news.getTitle());
+    assertEquals("Περιεχόμενο", news.getContent());
+    assertEquals(categories, news.getCategories());
+}
 
-    @Disabled("TODO 2β")
-    @Test
-    @DisplayName("Απορρίπτεται τίτλος μήκους 201")
-    void shouldRejectTooLongTitle() {
-        // Ελέγξτε την εξαίρεση για τίτλο 201 χαρακτήρων κατά τη δημιουργία.
-        fail("Συμπληρώστε τη δοκιμή 2β");
-    }
+@ParameterizedTest(name = "Αποδεκτό μήκος τίτλου {0}")
+@ValueSource(ints = {1, 199, 200})
+void shouldAcceptValidTitleLengths(int length) {
+    String title = "α".repeat(length);
+    News news = News.createDraft(title, "Κείμενο", categories);
 
-    @Disabled("TODO 3")
-    @Test
-    @DisplayName("Η δημιουργία απαιτεί τουλάχιστον μία κατηγορία")
-    void shouldRejectEmptyCategories() {
-        // Δώστε έγκυρο τίτλο και περιεχόμενο, αλλά κενή λίστα κατηγοριών. Ελέγξτε την εξαίρεση.
-        fail("Συμπληρώστε τη δοκιμή 3");
-    }
+    assertEquals(title, news.getTitle());
+}
 
-    @Disabled("TODO 4")
-    @ParameterizedTest(name = "Αλλαγή τίτλου σε {1}")
-    @CsvSource({
-        "Νέα της ημέρας, Νέα της ημέρας",
-        "'  Εκδηλώσεις στη Σάμο  ', Εκδηλώσεις στη Σάμο"
-    })
-    void shouldChangeOnlyDraftTitle(String input, String expected) {
-        // Αλλάξτε τον τίτλο του αντικειμένου draft. Ελέγξτε τον νέο τίτλο και τα στοιχεία που πρέπει να παραμείνουν ίδια.
-        fail("Συμπληρώστε τη δοκιμή 4");
-    }
+@Test
+@DisplayName("Απορρίπτεται τίτλος μήκους 201")
+void shouldRejectTooLongTitle() {
+    String title = "α".repeat(201);
 
-    @Disabled("TODO 5")
-    @ParameterizedTest(name = "Δεν αλλάζει ο τίτλος σε κατάσταση {0}")
-    @EnumSource(value = NewsStatus.class, names = {"UNDER_REVIEW", "REJECTED", "PUBLISHED"})
-    void shouldPreventRenamingNonDraftNews(NewsStatus status) {
-        News news = new News("Αρχικός τίτλος", "Κείμενο", categories, status);
-        // Για κάθε κατάσταση ελέγξτε την εξαίρεση και μετά ότι ο αρχικός τίτλος διατηρήθηκε.
-        fail("Συμπληρώστε τη δοκιμή 5");
-    }
+    assertThrows(IllegalArgumentException.class,
+            () -> News.createDraft(title, "Κείμενο", categories));
+}
+
+@Test
+@DisplayName("Η δημιουργία απαιτεί τουλάχιστον μία κατηγορία")
+void shouldRejectEmptyCategories() {
+    assertThrows(IllegalArgumentException.class,
+            () -> News.createDraft("Τίτλος", "Κείμενο", List.of()));
+}
+
+@ParameterizedTest(name = "Αλλαγή τίτλου σε {1}")
+@CsvSource({
+    "Νέα της ημέρας, Νέα της ημέρας",
+    "'  Εκδηλώσεις στη Σάμο  ', Εκδηλώσεις στη Σάμο"
+})
+void shouldChangeOnlyDraftTitle(String input, String expected) {
+    String originalContent = draft.getContent();
+    List<Category> originalCategories = draft.getCategories();
+    NewsStatus originalStatus = draft.getStatus();
+
+    draft.changeTitle(input);
+
+    assertEquals(expected, draft.getTitle());
+    assertEquals(originalContent, draft.getContent());
+    assertEquals(originalCategories, draft.getCategories());
+    assertEquals(originalStatus, draft.getStatus());
+}
+
+@ParameterizedTest(name = "Δεν αλλάζει ο τίτλος σε κατάσταση {0}")
+@EnumSource(value = NewsStatus.class,
+        names = {"UNDER_REVIEW", "REJECTED", "PUBLISHED"})
+void shouldPreventRenamingNonDraftNews(NewsStatus status) {
+    News news = new News("  Νέα από τη Σάμο  ", "Κείμενο", categories, status);
+    String originalTitle = news.getTitle();
+
+    assertThrows(NewsConflictException.class,
+            () -> news.changeTitle("Νέος τίτλος"));
+
+    assertEquals(originalTitle, news.getTitle());
+}
+
 }
